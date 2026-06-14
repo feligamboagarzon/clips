@@ -1,0 +1,9 @@
+clips_extraidos/
+venv/
+.venv/
+__pycache__/
+*.pyc
+ig_settings_temp.json
+.DS_Store
+*.mp4
+*.mov

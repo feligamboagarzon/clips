@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ClipForge — Corta, edita y descarga clips de YouTube automáticamente con detección inteligente de escenas.">
+  <title>ClipForge — Editor de Clips Inteligente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- ═══════════════ Toast Container ═══════════════ -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ═══════════════ HERO / INPUT SECTION ═══════════════ -->
+  <section id="hero-section">
+    <div class="hero-glow"></div>
+    <div class="container">
+      <header class="hero-header">
+        <div class="logo-mark">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="10" fill="url(#logo-grad)"/>
+            <path d="M16 12L28 20L16 28V12Z" fill="white" fill-opacity="0.95"/>
+            <defs><linearGradient id="logo-grad" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+          </svg>
+        </div>
+        <h1 class="hero-title">Clip<span class="gradient-text">Forge</span></h1>
+        <p class="hero-subtitle">Corta, edita y descarga clips de YouTube automáticamente</p>
+      </header>
+
+      <div class="input-card">
+        <div class="url-input-wrapper">
+          <span class="url-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19.13C5.12 19.56 12 19.56 12 19.56s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.43z"/>
+              <polygon points="9.75,15.02 15.5,11.75 9.75,8.48" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <input
+            type="url"
+            id="url-input"
+            placeholder="Pega un enlace de YouTube aquí..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="url-clear" id="url-clear" title="Limpiar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </span>
+        </div>
+
+        <!-- Advanced Config -->
+        <button class="config-toggle" id="config-toggle" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.32 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Configuración Avanzada</span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="config-panel" id="config-panel">
+          <div class="config-grid">
+            <div class="config-item">
+              <label for="threshold-slider">
+                <span class="config-label">Umbral de detección</span>
+                <span class="config-value" id="threshold-value">27</span>
+              </label>
+              <input type="range" id="threshold-slider" min="15" max="50" value="27" step="1">
+              <span class="config-hint">Menor = más cortes detectados</span>
+            </div>
+            <div class="config-item">
+              <label for="min-duration-slider">
+                <span class="config-label">Duración mínima (s)</span>
+                <span class="config-value" id="min-duration-value">2.0</span>
+              </label>
+              <input type="range" id="min-duration-slider" min="0.5" max="10" value="2" step="0.5">
+              <span class="config-hint">Clips más cortos serán descartados</span>
+            </div>
+            <div class="config-item">
+              <label for="target-duration-slider">
+                <span class="config-label">Duración objetivo (s)</span>
+                <span class="config-value" id="target-duration-value">45</span>
+              </label>
+              <input type="range" id="target-duration-slider" min="0" max="120" value="45" step="5">
+              <span class="config-hint">0 = clips individuales</span>
+            </div>
+            <div class="config-item">
+              <label for="clip-title-input">
+                <span class="config-label">Título del clip</span>
+              </label>
+              <input type="text" id="clip-title-input" placeholder="Mi video..." class="text-input">
+            </div>
+            <div class="config-item config-toggle-item">
+              <label for="lossless-toggle">
+                <span class="config-label">Sin pérdida (Lossless)</span>
+                <span class="config-hint">Mayor calidad, archivos más grandes</span>
+              </label>
+              <label class="switch">
+                <input type="checkbox" id="lossless-toggle">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-process" id="btn-process" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span>Procesar Video</span>
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-section" id="progress-section">
+        <div class="progress-card">
+          <div class="progress-header">
+            <div class="progress-step-indicator">
+              <div class="step" id="step-download">
+                <span class="step-dot"></span>
+                <span class="step-label">Descarga</span>
+              </div>
+              <div class="step-line"></div>
+              <div class="step" id="step-detect">
+                <span class="step-dot"></span>
+                <span class="step-label">Detección</span>
+              </div>
+              <div class="step-line"></div>
+              <div class="step" id="step-export">
+                <span class="step-dot"></span>
+                <span class="step-label">Exportación</span>
+              </div>
+            </div>
+          </div>
+          <div class="progress-bar-wrapper">
+            <div class="progress-bar" id="progress-bar">
+              <div class="progress-bar-fill" id="progress-fill"></div>
+              <div class="progress-bar-glow"></div>
+            </div>
+            <span class="progress-percent" id="progress-percent">0%</span>
+          </div>
+          <p class="progress-message" id="progress-message">Iniciando...</p>
+          <p class="progress-sub" id="progress-sub"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ GALLERY SECTION ═══════════════ -->
+  <section id="gallery-section">
+    <div class="container">
+      <div class="gallery-header">
+        <div>
+          <h2>Tus Clips</h2>
+          <p class="clip-count" id="clip-count">0 clips generados</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-secondary" id="btn-ig-connect">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ig-icon"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            <span id="ig-status-text">Conectar Instagram</span>
+          </button>
+          <button class="btn-secondary" id="btn-download-all" disabled title="Próximamente">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar Todos</span>
+          </button>
+        </div>
+      </div>
+      <div class="clips-grid" id="clips-grid">
+        <!-- Clip cards rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ EDITOR MODAL ═══════════════ -->
+  <div class="modal-overlay" id="editor-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="editor-title">Editando clip</h3>
+        <button class="btn-icon modal-close" id="modal-close" title="Cerrar (Esc)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="editor-body">
+        <!-- Video Player -->
+        <div class="editor-player-wrap">
+          <video id="editor-video" controls preload="metadata"></video>
+          <div class="text-overlay-preview" id="text-overlay-preview"></div>
+        </div>
+
+        <div class="editor-tools">
+          <!-- Trim Section -->
+          <div class="editor-section">
+            <h4>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              Recortar
+            </h4>
+            <div class="timeline-container" id="timeline-container">
+              <div class="timeline-track" id="timeline-track">
+                <div class="timeline-selection" id="timeline-selection"></div>
+                <div class="timeline-handle handle-start" id="handle-start" tabindex="0" role="slider" aria-label="Inicio del recorte"></div>
+                <div class="timeline-handle handle-end" id="handle-end" tabindex="0" role="slider" aria-label="Fin del recorte"></div>
+                <div class="timeline-playhead" id="timeline-playhead"></div>
+              </div>
+            </div>
+            <div class="trim-times">
+              <div class="trim-time">
+                <span class="trim-label">Inicio</span>
+                <span class="trim-value mono" id="trim-start-display">00:00</span>
+              </div>
+              <div class="trim-time">
+                <span class="trim-label">Duración</span>
+                <span class="trim-value mono" id="trim-duration-display">00:00</span>
+              </div>
+              <div class="trim-time">
+                <span class="trim-label">Fin</span>
+                <span class="trim-value mono" id="trim-end-display">00:00</span>
+              </div>
+            </div>
+            <button class="btn-accent" id="btn-apply-trim">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Aplicar Trim</span>
+            </button>
+          </div>
+
+          <!-- Text Overlay Section -->
+          <div class="editor-section">
+            <h4>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              Texto Superpuesto
+            </h4>
+            <input type="text" id="text-input" class="text-input" placeholder="Escribe tu texto aquí...">
+            <div class="text-controls">
+              <div class="control-group">
+                <span class="control-label">Posición</span>
+                <div class="segmented-control" id="position-control">
+                  <button class="seg-btn active" data-position="top">Arriba</button>
+                  <button class="seg-btn" data-position="center">Centro</button>
+                  <button class="seg-btn" data-position="bottom">Abajo</button>
+                </div>
+              </div>
+              <div class="control-group">
+                <label for="font-size-slider">
+                  <span class="control-label">Tamaño</span>
+                  <span class="control-value" id="font-size-value">36px</span>
+                </label>
+                <input type="range" id="font-size-slider" min="16" max="72" value="36" step="2">
+              </div>
+              <div class="control-group">
+                <label for="text-color-picker">
+                  <span class="control-label">Color</span>
+                </label>
+                <div class="color-picker-wrap">
+                  <input type="color" id="text-color-picker" value="#ffffff">
+                  <span class="color-hex" id="color-hex-display">#ffffff</span>
+                </div>
+              </div>
+            </div>
+            <button class="btn-accent" id="btn-apply-text">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Aplicar Texto</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DELETE CONFIRMATION MODAL ═══════════════ -->
+  <div class="modal-overlay modal-sm" id="delete-modal">
+    <div class="modal-content modal-danger">
+      <div class="modal-header">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Eliminar Clip
+        </h3>
+      </div>
+      <p class="delete-message">¿Estás seguro de que quieres eliminar <strong id="delete-clip-name"></strong>? Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-cancel-delete">Cancelar</button>
+        <button class="btn-danger" id="btn-confirm-delete">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>Eliminar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ INSTAGRAM UPLOAD MODAL ═══════════════ -->
+  <div class="modal-overlay modal-sm" id="instagram-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ig-icon"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          Subir a Instagram
+        </h3>
+        <button class="btn-icon modal-close" id="ig-modal-close" title="Cerrar (Esc)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="editor-body">
+        <p class="config-hint" style="margin-bottom: 15px;" id="ig-upload-hint">Publica el clip seleccionado (<strong id="ig-clip-name"></strong>) en la cuenta conectada.</p>
+        <div class="config-item">
+          <label for="ig-caption"><span class="config-label">Pie de foto (Caption)</span></label>
+          <textarea id="ig-caption" class="text-input" rows="3" placeholder="Escribe un pie de foto para tu publicación..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button class="btn-secondary" id="btn-cancel-ig">Cancelar</button>
+        <button class="btn-ig" id="btn-confirm-ig">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+          <span>Publicar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ GLOBAL INSTAGRAM LOGIN MODAL ═══════════════ -->
+  <div class="modal-overlay modal-sm" id="ig-login-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ig-icon"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          Iniciar sesión en Instagram
+        </h3>
+        <button class="btn-icon modal-close" id="ig-login-modal-close" title="Cerrar (Esc)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="editor-body">
+        <p class="config-hint" style="margin-bottom: 15px;">Conecta tu cuenta una vez para subir clips rápidamente sin ingresar contraseña cada vez. La sesión se guarda localmente.</p>
+        <div class="config-item">
+          <label for="ig-login-username"><span class="config-label">Usuario</span></label>
+          <input type="text" id="ig-login-username" class="text-input" placeholder="Tu usuario de Instagram">
+        </div>
+        <div class="config-item">
+          <label for="ig-login-password"><span class="config-label">Contraseña</span></label>
+          <input type="password" id="ig-login-password" class="text-input" placeholder="Tu contraseña">
+        </div>
+        <div class="config-item" id="ig-login-2fa-container" style="display: none; margin-top: 15px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 15px;">
+          <label for="ig-login-2fa"><span class="config-label" style="color: var(--accent-color);">Código de Verificación (2FA / Desafío)</span></label>
+          <input type="text" id="ig-login-2fa" class="text-input" placeholder="Código de 6 dígitos">
+          <span class="config-hint" style="margin-top: 6px; display: block; line-height: 1.4;">Ingresa el código enviado a tu celular/correo. Si en su lugar recibiste una notificación push para aprobar el inicio de sesión, apruébala en tu app de Instagram y presiona el enlace abajo:</span>
+          <div style="margin-top: 10px; text-align: right;">
+            <a href="#" id="btn-ig-login-retry-approval" style="color: var(--accent-color); font-size: 0.85rem; text-decoration: none; font-weight: 600; transition: opacity 0.2s;">⚡ Ya lo aprobé en mi celular (Reintentar)</a>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button class="btn-secondary" id="btn-cancel-ig-login">Cancelar</button>
+        <button class="btn-ig" id="btn-confirm-ig-login">
+          <span>Conectar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
