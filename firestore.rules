@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Clients may read their own YouTube connection status (set by Cloud Functions).
+    match /youtube_connections/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Clients may read their own Facebook/Instagram connection status.
+    match /meta_connections/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // OAuth tokens and state nonces are server-only.
+    match /youtube_tokens/{uid} {
+      allow read, write: if false;
+    }
+
+    match /meta_tokens/{uid} {
+      allow read, write: if false;
+    }
+
+    match /oauth_states/{state} {
+      allow read, write: if false;
+    }
+  }
+}
