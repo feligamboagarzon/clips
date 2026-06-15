@@ -29,4 +29,9 @@ if (typeof window !== "undefined") {
 // Base URL for the Cloud Functions backend (YouTube OAuth + uploads).
 export const FUNCTIONS_BASE_URL = "https://us-central1-clipload-app-1234.cloudfunctions.net";
 
+// Cloud Run "clip-splitter" service that auto-splits compilations into clips.
+// TODO: set this to the deployed service URL after `gcloud run deploy`
+// (e.g. https://clip-splitter-xxxxxxxxxx-uc.a.run.app). See services/splitter/README.md.
+export const SPLITTER_URL = "";
+
 export { app, auth, db, storage, googleProvider };

@@ -42,6 +42,14 @@ const SIZE_RATIO: Record<TextOverlay["size"], number> = {
   lg: 0.08,
 };
 
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function longestLineWidth(ctx: CanvasRenderingContext2D, lines: string[]): number {
+  return lines.reduce((max, l) => Math.max(max, ctx.measureText(l).width), 0);
+}
+
 // Renders the text overlay to a transparent PNG matching the video's real
 // resolution, so the burned-in result lines up with the editor preview.
 async function renderOverlayPng(
@@ -60,7 +68,7 @@ async function renderOverlayPng(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Word-wrap to ~84% of the frame width.
+  // Word-wrap to ~84% of the frame width (matches the preview's max width).
   const maxWidth = width * 0.84;
   const words = overlay.text.trim().split(/\s+/);
   const lines: string[] = [];
@@ -79,15 +87,13 @@ async function renderOverlayPng(
   const lineHeight = fontSize * 1.25;
   const blockHeight = lines.length * lineHeight;
 
-  // Vertical anchor mirrors the CSS preview (top 12%, center 50%, bottom 88%).
-  const anchor =
-    overlay.position === "top"
-      ? height * 0.12 + blockHeight / 2
-      : overlay.position === "center"
-        ? height / 2
-        : height * 0.88 - blockHeight / 2;
-  const startY = anchor - blockHeight / 2 + lineHeight / 2;
-  const cx = width / 2;
+  // The overlay is freely positioned: x/y are the normalized center of the
+  // text block. Clamp so the block stays fully inside the frame, mirroring the
+  // drag clamping in the editor preview.
+  const halfW = Math.min(maxWidth, longestLineWidth(ctx, lines)) / 2;
+  const cx = clamp(overlay.x * width, halfW + width * 0.02, width - halfW - width * 0.02);
+  const cy = clamp(overlay.y * height, blockHeight / 2 + height * 0.02, height - blockHeight / 2 - height * 0.02);
+  const startY = cy - blockHeight / 2 + lineHeight / 2;
 
   lines.forEach((text, i) => {
     const y = startY + i * lineHeight;

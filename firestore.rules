@@ -26,5 +26,42 @@ service cloud.firestore {
     match /oauth_states/{state} {
       allow read, write: if false;
     }
+
+    // PostPeer profile mapping (uid -> profileId) is written server-side only.
+    match /postpeer_profiles/{uid} {
+      allow read, write: if false;
+    }
+
+    // A user's posts: readable/editable only by their owner. Publishing status
+    // and results are written server-side (admin SDK bypasses these rules), so
+    // clients may only ever set status to 'draft' or 'scheduled', may not move
+    // the doc to another uid, and must point clip.storagePath at their own
+    // namespace (defense in depth — the function also re-derives the path).
+    match /posts/{postId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.uid;
+
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.clip.storagePath is string
+        && request.resource.data.clip.storagePath.matches('^users/' + request.auth.uid + '/clips/.*')
+        && request.resource.data.status in ['draft', 'scheduled'];
+
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.status in ['draft', 'scheduled'];
+
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Auto-split jobs: the owner creates the job and reads its live progress;
+    // the Cloud Run service updates progress/results via the admin SDK (which
+    // bypasses these rules). Clients may not update — only create/read/delete.
+    match /splitJobs/{jobId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.uid;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
   }
 }

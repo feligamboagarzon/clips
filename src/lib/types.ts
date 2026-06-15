@@ -2,14 +2,19 @@
 
 export type NetworkId = "youtube" | "instagram" | "facebook" | "tiktok";
 
-export const PUBLISHABLE_NETWORKS: NetworkId[] = ["youtube", "instagram", "facebook"];
+// PostPeer connects (and publishes to) every one of these, TikTok included.
+export const PUBLISHABLE_NETWORKS: NetworkId[] = ["youtube", "instagram", "facebook", "tiktok"];
 
 export interface TextOverlay {
   text: string;
   color: string; // hex
   bg: "none" | "shadow"; // "shadow" draws a translucent box behind the text
   size: "sm" | "md" | "lg";
-  position: "top" | "center" | "bottom";
+  // Normalized position of the text block's CENTER within the frame (0..1).
+  // The user drags the overlay anywhere; both the preview and the burned-in
+  // render read these coordinates.
+  x: number;
+  y: number;
 }
 
 export interface ClipEdit {
@@ -64,7 +69,39 @@ export interface PostDoc {
   status: PostStatus;
   scheduledAt: number | null; // ms epoch, null for immediate/draft
   results: Partial<Record<NetworkId, NetworkResult>>;
+  error?: string | null; // top-level failure message (whole-post errors)
 }
+
+// ---- Auto-split (compilation → many draft clips) ----
+
+export type SplitJobStatus = "queued" | "processing" | "done" | "error";
+export type SplitJobPhase = "downloading" | "analyzing" | "cutting" | "done";
+
+// A splitJobs/{id} document: the lifecycle of one compilation being cut into
+// individual clips by the Cloud Run splitter service.
+export interface SplitJob {
+  id: string;
+  uid: string;
+  status: SplitJobStatus;
+  phase?: SplitJobPhase;
+  progress: number; // 0..100
+  sourceName: string; // original file name (used to title the drafts)
+  sourcePath: string; // users/{uid}/sources/{id}.mp4
+  sourceDuration?: number;
+  detectedCount?: number; // how many clips were detected
+  createdPostIds?: string[]; // draft post ids created so far
+  strategy?: string; // "separators" | "scene-cuts" | "whole"
+  error?: string | null;
+  createdAt: number; // ms epoch
+  updatedAt: number;
+}
+
+export const SPLIT_PHASE_LABELS: Record<SplitJobPhase, string> = {
+  downloading: "Preparando el video…",
+  analyzing: "Analizando y detectando clips…",
+  cutting: "Cortando y creando borradores…",
+  done: "Listo",
+};
 
 export const NETWORK_LABELS: Record<NetworkId, string> = {
   youtube: "YouTube",
@@ -92,7 +129,8 @@ export function defaultEdit(duration: number): ClipEdit {
       color: "#ffffff",
       bg: "shadow",
       size: "md",
-      position: "bottom",
+      x: 0.5,
+      y: 0.82,
     },
   };
 }

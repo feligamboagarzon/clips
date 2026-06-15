@@ -22,11 +22,34 @@ function fmt(t: number): string {
 
 export function ClipEditor({ url, duration, edit, onChange }: ClipEditorProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
   const patch = (p: Partial<ClipEdit>) => onChange({ ...edit, ...p });
   const patchOverlay = (p: Partial<TextOverlay>) => onChange({ ...edit, overlay: { ...edit.overlay, ...p } });
+
+  // Free-drag the text overlay anywhere within the frame. Pointer capture keeps
+  // the drag alive even when the cursor leaves the small text box.
+  const onOverlayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+  };
+  const onOverlayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    const rect = phoneRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const clamp = (v: number) => Math.max(0.06, Math.min(0.94, v));
+    patchOverlay({ x: clamp(x), y: clamp(y) });
+  };
+  const onOverlayPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    setDragging(false);
+  };
 
   useEffect(() => {
     const v = videoRef.current;
@@ -69,7 +92,7 @@ export function ClipEditor({ url, duration, edit, onChange }: ClipEditorProps) {
     <div className="editor">
       {/* Preview */}
       <div>
-        <div className="phone">
+        <div className="phone" ref={phoneRef}>
           <video
             ref={videoRef}
             src={url}
@@ -81,10 +104,17 @@ export function ClipEditor({ url, duration, edit, onChange }: ClipEditorProps) {
           />
           {hasText && (
             <div
-              className={`overlay-text overlay-text--${ov.position} overlay-text--${ov.size} ${
+              className={`overlay-text overlay-text--${ov.size} ${
                 ov.bg === "shadow" ? "overlay-text--shadow" : "overlay-text--plain"
-              }`}
-              style={{ color: ov.color }}
+              } ${dragging ? "overlay-text--dragging" : ""}`}
+              style={{ color: ov.color, left: `${ov.x * 100}%`, top: `${ov.y * 100}%` }}
+              onPointerDown={onOverlayPointerDown}
+              onPointerMove={onOverlayPointerMove}
+              onPointerUp={onOverlayPointerUp}
+              onPointerCancel={onOverlayPointerUp}
+              role="button"
+              tabIndex={0}
+              aria-label="Arrastra para mover el texto"
             >
               <span>{ov.text}</span>
             </div>
@@ -166,21 +196,16 @@ export function ClipEditor({ url, duration, edit, onChange }: ClipEditorProps) {
             value={ov.text}
             onChange={(e) => patchOverlay({ text: e.target.value })}
           />
+          {hasText && (
+            <span className="muted" style={{ fontSize: "0.74rem" }}>
+              Arrastra el texto en la vista previa para colocarlo donde quieras.
+            </span>
+          )}
         </div>
 
         {hasText && (
           <>
             <div className="input-row">
-              <div className="field">
-                <span className="label">Posición</span>
-                <div className="segmented">
-                  {(["top", "center", "bottom"] as const).map((pos) => (
-                    <button key={pos} type="button" aria-pressed={ov.position === pos} onClick={() => patchOverlay({ position: pos })}>
-                      {pos === "top" ? "Arriba" : pos === "center" ? "Centro" : "Abajo"}
-                    </button>
-                  ))}
-                </div>
-              </div>
               <div className="field">
                 <span className="label">Tamaño</span>
                 <div className="segmented">
@@ -189,6 +214,13 @@ export function ClipEditor({ url, duration, edit, onChange }: ClipEditorProps) {
                       {sz === "sm" ? "S" : sz === "md" ? "M" : "L"}
                     </button>
                   ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="label">Centrar</span>
+                <div className="segmented">
+                  <button type="button" onClick={() => patchOverlay({ x: 0.5 })}>Horizontal</button>
+                  <button type="button" onClick={() => patchOverlay({ x: 0.5, y: 0.5 })}>Todo</button>
                 </div>
               </div>
             </div>

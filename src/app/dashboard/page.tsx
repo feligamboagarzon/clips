@@ -1,16 +1,22 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
 import { useRouter, useSearchParams } from "next/navigation";
-import { auth, db, FUNCTIONS_BASE_URL } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 import { deletePost, publishNow, requeueNow, subscribePosts } from "@/lib/posts";
-import type { NetworkId, PostDoc } from "@/lib/types";
+import {
+  disconnectIntegration,
+  fetchIntegrations,
+  startConnect,
+  type PostPeerIntegration,
+} from "@/lib/postpeer";
+import { PUBLISHABLE_NETWORKS, type NetworkId, type PostDoc } from "@/lib/types";
 import { ConnectionsPanel, type NetworkState } from "@/components/ConnectionsPanel";
 import { PostList } from "@/components/PostList";
 import { Studio } from "@/components/Studio";
-import { Logo, Plus, LogOut } from "@/components/icons";
+import { AutoSplit } from "@/components/AutoSplit";
+import { Logo, Plus, LogOut, Scissors } from "@/components/icons";
 
 function DashboardContent() {
   const router = useRouter();
@@ -18,20 +24,13 @@ function DashboardContent() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [connections, setConnections] = useState<Record<NetworkId, boolean>>({
-    youtube: false,
-    instagram: false,
-    facebook: false,
-    tiktok: false,
-  });
-  const [youtubeChannel, setYoutubeChannel] = useState<string | null>(null);
-  const [facebookPage, setFacebookPage] = useState<string | null>(null);
-  const [instagramUser, setInstagramUser] = useState<string | null>(null);
+  const [integrations, setIntegrations] = useState<PostPeerIntegration[]>([]);
   const [connecting, setConnecting] = useState<NetworkId | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const [posts, setPosts] = useState<PostDoc[]>([]);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [autoSplitOpen, setAutoSplitOpen] = useState(false);
 
   // Auth guard.
   useEffect(() => {
@@ -42,26 +41,23 @@ function DashboardContent() {
     });
   }, [router]);
 
-  // YouTube connection status (written by Cloud Functions).
-  useEffect(() => {
-    if (!user) return;
-    return onSnapshot(doc(db, "youtube_connections", user.uid), (snap) => {
-      const d = snap.data();
-      setConnections((p) => ({ ...p, youtube: !!d?.connected }));
-      setYoutubeChannel(d?.connected ? d.channelTitle || null : null);
-    });
-  }, [user]);
+  // Load connected accounts from PostPeer (proxied via Cloud Functions).
+  const refreshIntegrations = useCallback(async (u: User) => {
+    try {
+      setIntegrations(await fetchIntegrations(u));
+    } catch (e) {
+      console.error("Failed to load PostPeer integrations", e);
+    }
+  }, []);
 
-  // Facebook / Instagram connection status.
   useEffect(() => {
     if (!user) return;
-    return onSnapshot(doc(db, "meta_connections", user.uid), (snap) => {
-      const d = snap.data();
-      setConnections((p) => ({ ...p, facebook: !!d?.facebookConnected, instagram: !!d?.instagramConnected }));
-      setFacebookPage(d?.facebookConnected ? d.facebookPageName || null : null);
-      setInstagramUser(d?.instagramConnected ? d.instagramUsername || null : null);
-    });
-  }, [user]);
+    refreshIntegrations(user);
+    // Re-check when the tab regains focus (e.g. returning from the OAuth tab).
+    const onFocus = () => refreshIntegrations(user);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [user, refreshIntegrations]);
 
   // Posts subscription.
   useEffect(() => {
@@ -69,22 +65,32 @@ function DashboardContent() {
     return subscribePosts(user.uid, setPosts);
   }, [user]);
 
-  // OAuth return banner.
+  // Connection-return banner (PostPeer bounces back with ?connected=...).
   useEffect(() => {
-    const yt = searchParams.get("youtube");
-    const meta = searchParams.get("meta");
-    if (yt === "connected" || meta === "connected") setNotice({ kind: "success", text: "Cuenta conectada correctamente." });
-    else if (yt === "error" || meta === "error") setNotice({ kind: "error", text: "No se pudo conectar la cuenta. Inténtalo de nuevo." });
-    if (yt || meta) router.replace("/dashboard");
+    const c = searchParams.get("connected");
+    if (c === "1") setNotice({ kind: "success", text: "Cuenta conectada correctamente." });
+    else if (c === "0") setNotice({ kind: "error", text: "No se pudo conectar la cuenta. Inténtalo de nuevo." });
+    if (c) router.replace("/dashboard");
   }, [searchParams, router]);
 
+  // Map PostPeer integrations to the per-network connection flags + labels.
+  const connections: Record<NetworkId, boolean> = {
+    youtube: false,
+    instagram: false,
+    facebook: false,
+    tiktok: false,
+  };
+  const subtitles: Partial<Record<NetworkId, string | null>> = {};
+  for (const it of integrations) {
+    connections[it.platform] = true;
+    subtitles[it.platform] = it.displayName || (it.username ? `@${it.username}` : null);
+  }
+
   const handleConnect = async (id: NetworkId) => {
-    if (!user || id === "tiktok") return;
+    if (!user) return;
     setConnecting(id);
     try {
-      const token = await user.getIdToken();
-      const fn = id === "youtube" ? "youtubeAuthStart" : "metaAuthStart";
-      window.location.href = `${FUNCTIONS_BASE_URL}/${fn}?token=${encodeURIComponent(token)}`;
+      await startConnect(user, id); // navigates away
     } catch {
       setConnecting(null);
       setNotice({ kind: "error", text: "No se pudo iniciar la conexión." });
@@ -93,12 +99,13 @@ function DashboardContent() {
 
   const handleDisconnect = async (id: NetworkId) => {
     if (!user) return;
+    const it = integrations.find((i) => i.platform === id);
+    if (!it) return;
     try {
-      const token = await user.getIdToken();
-      const fn = id === "youtube" ? "youtubeDisconnect" : "metaDisconnect";
-      await fetch(`${FUNCTIONS_BASE_URL}/${fn}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-    } catch {
-      setNotice({ kind: "error", text: "No se pudo desconectar." });
+      await disconnectIntegration(user, it.id);
+      await refreshIntegrations(user);
+    } catch (e) {
+      setNotice({ kind: "error", text: e instanceof Error ? e.message : "No se pudo desconectar." });
     }
   };
 
@@ -126,12 +133,12 @@ function DashboardContent() {
   }
   if (!user) return null;
 
-  const networks: NetworkState[] = [
-    { id: "youtube", connected: connections.youtube, connecting: connecting === "youtube", subtitle: youtubeChannel },
-    { id: "instagram", connected: connections.instagram, connecting: connecting === "instagram", subtitle: instagramUser ? `@${instagramUser}` : null },
-    { id: "facebook", connected: connections.facebook, connecting: connecting === "facebook", subtitle: facebookPage },
-    { id: "tiktok", connected: false, connecting: false, soon: true },
-  ];
+  const networks: NetworkState[] = PUBLISHABLE_NETWORKS.map((id) => ({
+    id,
+    connected: connections[id],
+    connecting: connecting === id,
+    subtitle: subtitles[id] ?? null,
+  }));
 
   const initial = (user.displayName || user.email || "U").charAt(0).toUpperCase();
 
@@ -175,15 +182,21 @@ function DashboardContent() {
         <section className="card">
           <div className="section-head">
             <h2 className="section-title">Publicaciones</h2>
-            <button className="btn btn--primary btn--sm" onClick={() => setStudioOpen(true)}>
-              <Plus size={16} /> Nueva publicación
-            </button>
+            <div className="row" style={{ gap: "0.5rem" }}>
+              <button className="btn btn--sm" onClick={() => setAutoSplitOpen(true)}>
+                <Scissors size={16} /> Auto-cortar compilación
+              </button>
+              <button className="btn btn--primary btn--sm" onClick={() => setStudioOpen(true)}>
+                <Plus size={16} /> Nueva publicación
+              </button>
+            </div>
           </div>
           <PostList posts={posts} onDelete={handleDelete} onRetry={handleRetry} />
         </section>
       </div>
 
       <Studio open={studioOpen} onClose={() => setStudioOpen(false)} user={user} connections={connections} />
+      <AutoSplit open={autoSplitOpen} onClose={() => setAutoSplitOpen(false)} user={user} />
     </div>
   );
 }

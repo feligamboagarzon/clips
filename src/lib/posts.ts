@@ -117,6 +117,7 @@ function fromSnapshot(id: string, data: DocumentData): PostDoc {
     status: data.status ?? "draft",
     scheduledAt: data.scheduledAt instanceof Timestamp ? data.scheduledAt.toMillis() : null,
     results: data.results ?? {},
+    error: data.error ?? null,
   };
 }
 
