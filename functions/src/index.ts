@@ -11,6 +11,14 @@ const db = admin.firestore();
 
 export { metaAuthStart, metaAuthCallback, metaDisconnect, metaUpload } from "./meta";
 
+// PostPeer-based publishing pipeline (unified social posting).
+export {
+  postpeerConnect,
+  postpeerIntegrations,
+  postpeerDisconnect,
+  publishPost,
+} from "./postpeer";
+
 const PROJECT_ID = "clipload-app-1234";
 const CLIENT_ID =
   "73326439355-5uanv3pjiv6mocnrpfgl2joc8und0qb9.apps.googleusercontent.com";

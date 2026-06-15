@@ -108,12 +108,17 @@ export function Studio({ open, onClose, user, connections }: StudioProps) {
   const activeTargets = PUBLISHABLE_NETWORKS.filter((n) => targets[n] && connections[n]);
 
   const canPublish =
-    activeTargets.length > 0 &&
-    (mode === "now" || (!!scheduledLocal && new Date(scheduledLocal).getTime() > Date.now()));
+    activeTargets.length > 0 && (mode === "now" || !!scheduledLocal);
 
   const finalize = async () => {
     if (!clip || !canPublish) return;
     setError(null);
+    // The "is it in the future" check happens here (not during render) to keep
+    // render pure; a stale datetime just surfaces a friendly error.
+    if (mode === "schedule" && new Date(scheduledLocal).getTime() <= Date.now() + 60_000) {
+      setError("Elige una fecha y hora al menos un minuto en el futuro.");
+      return;
+    }
     try {
       // 1. Process the clip in the browser (or reuse the original if untouched).
       let blob: Blob = clip.file;
@@ -159,11 +164,11 @@ export function Studio({ open, onClose, user, connections }: StudioProps) {
         scheduledAt,
       });
 
-      // 4. Trigger immediate publishing if requested.
-      if (mode === "now") {
-        setBusy({ label: "Publicando…", progress: 100 });
-        await publishNow(user, postId);
-      }
+      // 4. Hand the post to PostPeer. The function uploads the clip to PostPeer
+      //    and either publishes immediately or schedules it (based on
+      //    scheduledAt), writing per-network results back to the doc.
+      setBusy({ label: mode === "now" ? "Publicando…" : "Programando en PostPeer…", progress: 100 });
+      await publishNow(user, postId);
 
       reset();
       onClose();

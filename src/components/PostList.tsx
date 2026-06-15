@@ -5,7 +5,6 @@ import {
   NETWORK_LABELS,
   PUBLISHABLE_NETWORKS,
   STATUS_LABELS,
-  type NetworkId,
   type PostDoc,
 } from "@/lib/types";
 import { NETWORK_ICON, Trash, Refresh, ExternalLink, AlertCircle, Check, Clock } from "./icons";
@@ -84,6 +83,11 @@ export function PostList({ posts, onDelete, onRetry }: PostListProps) {
                       {NETWORK_LABELS[x.n]}: {x.err}
                     </p>
                   ))}
+
+              {post.status === "error" && post.error &&
+                !enabled.some((n) => post.results?.[n]?.error) && (
+                  <p style={{ color: "var(--red)", fontSize: "0.74rem", marginTop: "0.3rem" }}>{post.error}</p>
+                )}
             </div>
 
             <div className="post-actions">

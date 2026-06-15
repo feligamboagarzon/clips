@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Each user can read/write only their own clips. The Cloud Function reads
+    // them via the admin SDK (which bypasses these rules) to publish.
+    match /users/{uid}/clips/{clipId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Raw compilations uploaded for auto-splitting. The Cloud Run splitter reads
+    // (and deletes) them via the admin SDK, which bypasses these rules.
+    match /users/{uid}/sources/{sourceId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Everything else is denied by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

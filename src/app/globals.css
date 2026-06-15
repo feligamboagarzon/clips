@@ -456,22 +456,38 @@ body::before {
 .phone__video { inline-size: 100%; block-size: 100%; object-fit: contain; display: block; }
 .overlay-text {
   position: absolute;
-  inset-inline: 8%;
+  /* left/top come from inline style (normalized x/y); the block is centered
+     on that point so it matches the burned-in render. */
+  transform: translate(-50%, -50%);
+  max-inline-size: 84%;
   text-align: center;
   font-family: var(--font-head);
   font-weight: 700;
   line-height: 1.2;
-  pointer-events: none;
   word-wrap: break-word;
+  cursor: grab;
+  touch-action: none; /* let pointer drag work on touch without scrolling */
+  user-select: none;
+  -webkit-user-select: none;
 }
-.overlay-text--top { inset-block-start: 12%; }
-.overlay-text--center { inset-block-start: 50%; transform: translateY(-50%); }
-.overlay-text--bottom { inset-block-end: 12%; }
+.overlay-text--dragging { cursor: grabbing; }
 .overlay-text--sm { font-size: 0.9rem; }
 .overlay-text--md { font-size: 1.3rem; }
 .overlay-text--lg { font-size: 1.7rem; }
 .overlay-text--shadow > span { background: rgba(0, 0, 0, 0.55); padding: 0.1em 0.35em; border-radius: 0.3em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .overlay-text--plain { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85); }
+/* Faint guide ring while dragging so the draggable area is obvious. */
+.overlay-text::after {
+  content: "";
+  position: absolute;
+  inset: -0.35em -0.5em;
+  border-radius: 0.5em;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.15s ease;
+  pointer-events: none;
+}
+.overlay-text:hover::after,
+.overlay-text--dragging::after { border-color: color-mix(in oklab, var(--accent) 55%, transparent); }
 
 .player-bar { display: flex; align-items: center; gap: 0.7rem; max-inline-size: 270px; margin: 0.85rem auto 0; }
 .play-btn {
